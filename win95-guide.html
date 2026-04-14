@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>איך מייצרים סרטון עם Remotion + Claude</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #008080;
+      font-family: "MS Sans Serif", Arial, sans-serif;
+      font-size: 13px;
+      color: #000;
+      min-height: 100vh;
+      padding: 20px 16px 60px;
+    }
+
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+
+    /* ── Pages ── */
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* ── Window ── */
+    .window {
+      background: #c0c0c0;
+      border-top: 2px solid #fff;
+      border-left: 2px solid #fff;
+      border-right: 2px solid #404040;
+      border-bottom: 2px solid #404040;
+      margin-bottom: 16px;
+    }
+
+    .title-bar {
+      background: linear-gradient(to right, #000080, #1084d0);
+      color: #fff;
+      font-weight: bold;
+      font-size: 12px;
+      padding: 3px 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      user-select: none;
+    }
+
+    .window-body { padding: 16px 20px 20px; }
+
+    /* ── Panels ── */
+    .panel {
+      background: #c0c0c0;
+      border-top: 2px solid #fff;
+      border-left: 2px solid #fff;
+      border-right: 2px solid #808080;
+      border-bottom: 2px solid #808080;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+    }
+
+    .panel-sunken {
+      background: #fff;
+      border-top: 2px solid #808080;
+      border-left: 2px solid #808080;
+      border-right: 2px solid #fff;
+      border-bottom: 2px solid #fff;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      font-style: italic;
+      color: #000080;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    /* ── Code ── */
+    .code-block {
+      background: #000;
+      color: #c0c0c0;
+      font-family: "Courier New", monospace;
+      font-size: 12px;
+      padding: 10px 14px;
+      margin: 10px 0;
+      border-top: 2px solid #808080;
+      border-left: 2px solid #808080;
+      border-right: 2px solid #fff;
+      border-bottom: 2px solid #fff;
+      direction: ltr;
+      text-align: left;
+      white-space: pre;
+      overflow-x: auto;
+      line-height: 1.6;
+    }
+
+    code {
+      background: #000080;
+      color: #fff;
+      font-family: "Courier New", monospace;
+      font-size: 11px;
+      padding: 1px 5px;
+      direction: ltr;
+      display: inline-block;
+    }
+
+    /* ── Tip / Reminder / Warning ── */
+    .tip {
+      background: #ffffc0;
+      border-top: 2px solid #fff;
+      border-left: 2px solid #fff;
+      border-right: 2px solid #808080;
+      border-bottom: 2px solid #808080;
+      padding: 10px 14px;
+      margin: 12px 0;
+      font-size: 12px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      line-height: 1.6;
+    }
+
+    .reminder {
+      background: #c0e0ff;
+      border-top: 2px solid #fff;
+      border-left: 2px solid #fff;
+      border-right: 2px solid #808080;
+      border-bottom: 2px solid #808080;
+      padding: 12px 16px;
+      margin: 14px 0;
+      font-size: 13px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      line-height: 1.7;
+    }
+
+    .disclaimer {
+      background: #ffd0a0;
+      border-top: 2px solid #fff;
+      border-left: 2px solid #fff;
+      border-right: 2px solid #808080;
+      border-bottom: 2px solid #808080;
+      padding: 14px 18px;
+      margin: 16px 0;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .tip-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+
+    /* ── Typography ── */
+    h2 {
+      font-size: 15px;
+      font-weight: bold;
+      margin-bottom: 10px;
+      color: #000080;
+    }
+
+    h3 {
+      font-size: 13px;
+      font-weight: bold;
+      margin: 12px 0 8px;
+    }
+
+    p { margin-bottom: 10px; line-height: 1.7; }
+    ul, ol { padding-right: 20px; margin-bottom: 12px; }
+    li { margin-bottom: 7px; line-height: 1.7; }
+    .highlight { color: #000080; font-weight: bold; }
+    .big-text { font-size: 15px; line-height: 1.8; }
+
+    /* ── Step header ── */
+    .step-header {
+      background: #000080;
+      color: #fff;
+      font-weight: bold;
+      font-size: 13px;
+      padding: 6px 12px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-number {
+      background: #ffff00;
+      color: #000;
+      font-weight: bold;
+      font-size: 11px;
+      min-width: 22px;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-top: 1px solid #fff;
+      border-left: 1px solid #fff;
+      border-right: 1px solid #404040;
+      border-bottom: 1px solid #404040;
+      flex-shrink: 0;
+    }
+
+    /* ── Divider ── */
+    .divider {
+      height: 2px;
+      background: #808080;
+      border-top: 1px solid #fff;
+      margin: 16px 0;
+    }
+
+    /* ── Hero ── */
+    .hero {
+      text-align: center;
+      padding: 16px 0 12px;
+    }
+
+    .flag {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 4px;
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 14px;
+    }
+
+    .flag div { border-radius: 2px; }
+
+    .hero h1 {
+      font-family: "Times New Roman", serif;
+      font-style: italic;
+      font-size: 26px;
+      color: #fff;
+      text-shadow: 2px 2px #000;
+      margin-bottom: 8px;
+      line-height: 1.3;
+    }
+
+    .hero .subtitle {
+      color: #c0ffff;
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+
+    /* ── Big start button ── */
+    .big-btn {
+      background: #c0c0c0;
+      border-top: 3px solid #fff;
+      border-left: 3px solid #fff;
+      border-right: 3px solid #404040;
+      border-bottom: 3px solid #404040;
+      padding: 8px 28px;
+      font-family: "MS Sans Serif", Arial, sans-serif;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      display: inline-block;
+      margin-top: 10px;
+    }
+
+    .big-btn:active {
+      border-top: 3px solid #404040;
+      border-left: 3px solid #404040;
+      border-right: 3px solid #fff;
+      border-bottom: 3px solid #fff;
+    }
+
+    /* ── Win95 button ── */
+    .btn {
+      background: #c0c0c0;
+      border-top: 2px solid #fff;
+      border-left: 2px solid #fff;
+      border-right: 2px solid #404040;
+      border-bottom: 2px solid #404040;
+      padding: 4px 14px;
+      font-family: "MS Sans Serif", Arial, sans-serif;
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-block;
+      margin: 2px;
+    }
+
+    /* ── Taskbar ── */
+    .taskbar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 34px;
+      background: #c0c0c0;
+      border-top: 2px solid #fff;
+      display: flex;
+      align-items: center;
+      padding: 0 6px;
+      gap: 6px;
+      z-index: 100;
+    }
+
+    .start-btn {
+      height: 24px;
+      padding: 0 10px;
+      background: #c0c0c0;
+      border-top: 2px solid #fff;
+      border-left: 2px solid #fff;
+      border-right: 2px solid #404040;
+      border-bottom: 2px solid #404040;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: bold;
+      font-size: 12px;
+      cursor: default;
+      flex-shrink: 0;
+    }
+
+    .nav-btn {
+      height: 24px;
+      padding: 0 12px;
+      background: #c0c0c0;
+      border-top: 2px solid #fff;
+      border-left: 2px solid #fff;
+      border-right: 2px solid #404040;
+      border-bottom: 2px solid #404040;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .nav-btn:disabled {
+      color: #808080;
+      cursor: default;
+    }
+
+    .page-indicator {
+      height: 22px;
+      padding: 0 10px;
+      background: #c0c0c0;
+      border-top: 2px solid #808080;
+      border-left: 2px solid #808080;
+      border-right: 2px solid #fff;
+      border-bottom: 2px solid #fff;
+      display: flex;
+      align-items: center;
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    .tray {
+      margin-right: auto;
+      height: 24px;
+      padding: 0 10px;
+      background: #c0c0c0;
+      border-top: 2px solid #808080;
+      border-left: 2px solid #808080;
+      border-right: 2px solid #fff;
+      border-bottom: 2px solid #fff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+    }
+
+    /* ── Social links ── */
+    .social-links {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .social-link {
+      background: #c0c0c0;
+      border-top: 2px solid #fff;
+      border-left: 2px solid #fff;
+      border-right: 2px solid #404040;
+      border-bottom: 2px solid #404040;
+      padding: 6px 16px;
+      text-decoration: none;
+      color: #000;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .social-link:hover {
+      background: #000080;
+      color: #fff;
+    }
+
+    /* ── Tips grid ── */
+    .tips-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 4px;
+    }
+
+    @media (max-width: 600px) {
+      .tips-grid { grid-template-columns: 1fr; }
+    }
+
+    .tip-card {
+      background: #c0c0c0;
+      border-top: 2px solid #fff;
+      border-left: 2px solid #fff;
+      border-right: 2px solid #808080;
+      border-bottom: 2px solid #808080;
+      padding: 10px 12px;
+    }
+
+    .tip-card h3 { margin-top: 0; font-size: 12px; color: #000080; }
+    .tip-card p { font-size: 11px; margin-bottom: 0; line-height: 1.6; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+<!-- ════════════════════════════════════════════
+     PAGE 0 - COVER
+════════════════════════════════════════════ -->
+<div class="page active" id="page-0">
+
+  <div class="hero">
+    <div class="flag">
+      <div style="background:#ff0000"></div>
+      <div style="background:#00aa00"></div>
+      <div style="background:#0000ff"></div>
+      <div style="background:#ffaa00"></div>
+    </div>
+    <h1>Remotion + Claude<br>מייצרים סרטונים מדהימים</h1>
+    <p class="subtitle">מדריך מלא - מרעיון ועד סרטון גמור, בלי ניסיון קודם</p>
+  </div>
+
+  <div class="window">
+    <div class="title-bar">
+      <span>🚀</span> המהפכה שאף אחד לא מדבר עליה
+    </div>
+    <div class="window-body">
+      <p class="big-text">
+        עד לא מזמן, לייצר סרטון מקצועי - עם אנימציות, עיצוב, קריינות ומוסיקה - דרש צוות שלם.
+        מעצב, מפתח, עורך וידאו, ואולי גם תקציב גדול.
+      </p>
+      <p class="big-text">
+        היום? אפשר לעשות את הכל לבד, עם <span class="highlight">Claude</span> ו-<span class="highlight">Remotion</span>.
+      </p>
+
+      <div class="divider"></div>
+
+      <h2>מה זה Remotion?</h2>
+      <p>
+        Remotion הוא כלי שמאפשר לבנות סרטונים בקוד. במקום לגרור קליפים בתוכנת עריכה, כותבים קוד שמגדיר
+        מה מופיע, מתי ואיך. התוצאה - סרטון MP4 מושלם, שאפשר לשנות ולהתאים לאינסוף גרסאות.
+      </p>
+
+      <div class="panel">
+        <h3>מה אפשר לייצר?</h3>
+        <ul>
+          <li>🎬 <strong>סרטוני דמו למוצר</strong> - הצג את הפיצ'רים שלך בצורה מרשימה</li>
+          <li>📢 <strong>הכרזות על עדכונים</strong> - "גרסה 2.0 כבר כאן" בסגנון שמרגש</li>
+          <li>💼 <strong>מצגות ופיץ'ים</strong> - במקום שקופיות משעממות, סרטון שזוכרים</li>
+          <li>🎓 <strong>סרטוני הדרכה</strong> - הסבר איך משתמשים בכלי שלך, שלב אחרי שלב</li>
+          <li>📱 <strong>תוכן לסושיאל</strong> - Reels, TikTok, LinkedIn - כל פורמט שתרצה</li>
+          <li>✨ <strong>כל דבר אחר שתדמיין</strong> - אם אפשר לתאר אותו, אפשר לבנות אותו</li>
+        </ul>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="disclaimer">
+        <strong>⚡ לפני שמתחילים - דיסקליימר חשוב:</strong><br /><br />
+        המדריך הזה מראה לך את השלבים. אבל הכלי הכי חזק שיש לך הוא פשוט
+        <strong>לדבר עם קלוד בשפה רגילה</strong>.<br /><br />
+        אם אתם מסתבכים, כתבו לקלוד "לא הבנתי את השלב הזה, תסביר לי בפשטות".
+        רוצה שיעשה משהו אחרת? כתוב "תשנה את זה כך ש...". קלוד מבין עברית, מבין הקשר, ומדריך אותך צעד אחרי צעד.
+        <br /><br />
+        <strong>אין צורך לדעת לתכנת. בכלל.</strong>
+      </div>
+    </div>
+  </div>
+
+  <div style="text-align:center; margin: 10px 0 20px;">
+    <button class="big-btn" onclick="goToPage(1)">בואו נתחיל ←</button>
+  </div>
+
+</div>
+
+<!-- ════════════════════════════════════════════
+     PAGE 1 - SETUP
+════════════════════════════════════════════ -->
+<div class="page" id="page-1">
+
+  <div class="window">
+    <div class="title-bar">
+      <span>💻</span> שלב 1 - הגדרה ראשונית
+    </div>
+    <div class="window-body">
+      <div class="step-header">
+        <div class="step-number">1</div>
+        Claude Code - עוזר ה-AI שיבנה את הסרטון בשבילך
+      </div>
+
+      <p>
+        Claude Code הוא גרסה של Claude שיכולה <strong>לכתוב קוד, להריץ פקודות, לתקן שגיאות</strong> -
+        הכל בלי שתגע בקוד בעצמך. אתה מסביר מה אתה רוצה, והוא בונה.
+      </p>
+
+      <div class="panel">
+        <h3>שתי דרכים להשתמש בו:</h3>
+        <ul>
+          <li>
+            <strong>דרך הטרמינל</strong> - מתאים למי שרגיל לעבוד עם שורת פקודה.
+            מתקינים עם <code>npm install -g @anthropic-ai/claude-code</code> ומריצים <code>claude</code>.
+          </li>
+          <li>
+            <strong>דרך claude.ai</strong> - פשוט נכנסים לאתר, מתחילים שיחה, ומבקשים מקלוד לעזור עם הפרויקט.
+            מתאים לכולם, גם בלי ניסיון טכני.
+          </li>
+        </ul>
+      </div>
+
+      <div class="tip">
+        <span class="tip-icon">💡</span>
+        <div>
+          <strong>אין חשוב איזו דרך תבחרו.</strong> התוצאה זהה. אם הטרמינל מפחיד אתכם - claude.ai עובד מעולה.
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="step-header">
+        <div class="step-number">2</div>
+        התקנת ה-Skill של Remotion
+      </div>
+
+      <p>
+        Skills הם חבילות ידע שמלמדות את Claude כיצד לעבוד עם כלים ספציפיים.
+        ה-Skill של Remotion נותן לקלוד את כל הידע שהוא צריך כדי לבנות סרטונים נכון.
+      </p>
+
+      <p>מריצים את הפקודה הבאה בטרמינל (רק פעם אחת, בתיקיית הפרויקט):</p>
+      <div class="code-block">npx skills add remotion-dev/skills -y</div>
+
+      <p>זהו. קלוד עכשיו "יודע Remotion".</p>
+
+      <div class="reminder">
+        <span class="tip-icon">💬</span>
+        <div>
+          <strong>לא יודעים מה זה "טרמינל" או "תיקיית פרויקט"?</strong>
+          פשוט כתבו לקלוד: "אני רוצה להתחיל לעבוד עם Remotion, תדריך אותי צעד אחרי צעד מאפס".
+          הוא יסביר לכם בדיוק מה לעשות.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<!-- ════════════════════════════════════════════
+     PAGE 2 - STYLE
+════════════════════════════════════════════ -->
+<div class="page" id="page-2">
+
+  <div class="window">
+    <div class="title-bar">
+      <span>🎨</span> שלב 2 - קלוד לומד כל סגנון שתרצו
+    </div>
+    <div class="window-body">
+      <div class="step-header">
+        <div class="step-number">3</div>
+        קלוד יכול לחקות כל אתר, כל מותג, כל עידן
+      </div>
+
+      <p>
+        אחת היכולות הכי מרשימות של קלוד: תתנו לו לינק לאתר, תגידו לו מה הסגנון שאתם אוהבים,
+        ויגיד לכם מה לעשות כדי לשחזר אותו. הוא יבין את הצבעים, הפונטים, הגבולות, האווירה.
+      </p>
+
+      <div class="panel-sunken">
+        "תיצור לי עיצוב בסגנון Windows 95 - האפור הכסוף, כפתורי ה-3D, ה-title bar הכחול,
+        הכל כמו שהיה ב-1995"
+      </div>
+
+      <p>
+        קלוד יבנה לכם מערכת עיצוב שלמה - צבעים, רכיבים, גבולות - ויוכל להשתמש בהם
+        בכל הסצנות של הסרטון.
+      </p>
+
+      <div class="divider"></div>
+
+      <h2>דוגמה - הסרטון של המדריך הזה</h2>
+      <p>
+        כדי להדגים את הכוח של הכלי, בנינו סרטון בסגנון <strong>Windows 95</strong>.
+        מדוע? כי זה דוגמה מושלמת לאיך קלוד יכול ללמוד סגנון עיצובי מאוד ספציפי ולשחזר אותו.
+      </p>
+
+      <p>הנה מה שביקשנו מקלוד:</p>
+
+      <div class="panel">
+        <ul>
+          <li>לבקר באתר עם screenshots של Windows 95</li>
+          <li>להבין את שפת העיצוב - הצבעים, הפונטים, הגבולות התלת-מימדיים</li>
+          <li>לבנות Design System שלם שמשחזר את האווירה</li>
+          <li>להוריד screenshots אמיתיים מהאינטרנט ולשלב אותם</li>
+        </ul>
+      </div>
+
+      <div class="panel">
+        <h3>🎯 הסגנון שנוצר:</h3>
+        <ul>
+          <li>רקע טורקיז (#008080) - כמו שולחן העבודה המקורי</li>
+          <li>חלונות אפורים עם גבולות תלת-מימדיים</li>
+          <li>Title bars עם גרדיאנט כחול נייבי</li>
+          <li>Taskbar עם כפתור Start ושעון</li>
+        </ul>
+      </div>
+
+      <div class="tip">
+        <span class="tip-icon">💡</span>
+        <div>
+          <strong>רעיונות לסגנונות אחרים:</strong> macOS Sonoma, Cyberpunk, עיצוב בהשראת אתר המותג שלכם,
+          סגנון ניוזלטר, לוח שנה, דשבורד - כל דבר שאפשר לתאר במילים, קלוד יוכל לבנות.
+        </div>
+      </div>
+
+      <div class="reminder">
+        <span class="tip-icon">💬</span>
+        <div>
+          <strong>טיפ:</strong> כשמבקשים מקלוד לחקות סגנון, תהיו ספציפיים.
+          "סגנון Win95" טוב יותר מ"סגנון רטרו".
+          "כמו האתר של Apple.com" טוב יותר מ"סגנון מינימליסטי".
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<!-- ════════════════════════════════════════════
+     PAGE 3 - BUILD
+════════════════════════════════════════════ -->
+<div class="page" id="page-3">
+
+  <div class="window">
+    <div class="title-bar">
+      <span>🏗️</span> שלב 3 - בניית הסרטון
+    </div>
+    <div class="window-body">
+      <div class="step-header">
+        <div class="step-number">4</div>
+        סרטון = אוסף של סצנות
+      </div>
+
+      <p>
+        כל סרטון ב-Remotion מורכב מ<strong>סצנות</strong>. כל סצנה מוצגת למשך כמה שניות, ויחד הן יוצרות את הסרטון.
+        אתם מגדירים לקלוד איזה סצנות תרצו, והוא בונה כל אחת מהן.
+      </p>
+
+      <div class="panel">
+        <h3>הסצנות שבנינו בדוגמה שלנו:</h3>
+        <ul>
+          <li>🖤 <strong>מסך פתיחה</strong> - לוגו מופיע על רקע שחור עם פס טעינה</li>
+          <li>🖥️ <strong>שולחן עבודה</strong> - הכרזה על ה"מוצר" עם screenshot</li>
+          <li>📝 <strong>תכונה 1</strong> - Notepad, עם headline ורשימת יתרונות</li>
+          <li>🎬 <strong>תכונה 2</strong> - Media Player, אותו פורמט</li>
+          <li>⚙️ <strong>תכונה 3</strong> - לוח הבקרה</li>
+          <li>💰 <strong>קריאה לפעולה</strong> - דיאלוג עם "מחיר" וכפתורי רכישה</li>
+        </ul>
+      </div>
+
+      <p>
+        זה רק דוגמה אחת. אפשר לבנות כל מבנה שתרצו.
+        שלושה עמודים? עשרה? רק כותרת ולוגו? הכל אפשרי.
+      </p>
+
+      <div class="divider"></div>
+
+      <h2>איך לבקש מקלוד לבנות סצנה</h2>
+
+      <div class="panel-sunken">
+        "תבנה לי סצנה של 5 שניות שמציגה screenshot של האפליקציה שלי על רקע כחול,
+        עם כותרת גדולה 'הפיצ'ר החדש' ושלושה בולטים שמסבירים מה הוא עושה"
+      </div>
+
+      <p>כדאי לציין:</p>
+      <ul>
+        <li>כמה שניות הסצנה תארך</li>
+        <li>מה מופיע בה (טקסט, תמונה, וידאו)</li>
+        <li>אם יש אנימציה מסוימת שאתם רוצים</li>
+        <li>הסגנון הרצוי (אם שונה מהסגנון הכללי)</li>
+      </ul>
+
+      <div class="divider"></div>
+
+      <h2>לראות את הסרטון בזמן אמת</h2>
+      <p>
+        בזמן שבונים, אפשר לפתוח את <strong>Remotion Studio</strong> בדפדפן.
+        זה ממשק שמאפשר לנגן את הסרטון, לדפדף בין פריימים, ולראות בדיוק איך כל שינוי נראה.
+      </p>
+      <div class="code-block">npm start</div>
+      <p>ואז פותחים <code>localhost:3000</code> בדפדפן.</p>
+
+      <div class="reminder">
+        <span class="tip-icon">💬</span>
+        <div>
+          <strong>הסתבכתם?</strong> אם Remotion Studio לא נפתח, או שיש שגיאה בדפדפן - תעתיקו את הטקסט של
+          השגיאה ותשלחו לקלוד. הוא יאבחן ויסביר מה לתקן.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<!-- ════════════════════════════════════════════
+     PAGE 4 - VOICEOVER
+════════════════════════════════════════════ -->
+<div class="page" id="page-4">
+
+  <div class="window">
+    <div class="title-bar">
+      <span>🎙️</span> שלב 4 - הוספת קריינות AI
+    </div>
+    <div class="window-body">
+      <div class="step-header">
+        <div class="step-number">5</div>
+        קול אנושי - בלי להקליט כלום
+      </div>
+
+      <p>
+        ElevenLabs הוא שירות שמייצר קריינות AI שנשמעת ממש אנושית.
+        יש חשבון חינמי שמספיק לכמה סרטונים. אפשר לבחור קול, שפה, וסגנון דיבור.
+      </p>
+
+      <div class="panel">
+        <h3>הכנות קצרות:</h3>
+        <ol>
+          <li>נרשמים ב-ElevenLabs</li>
+          <li>מעתיקים API Key מהפרופיל</li>
+          <li>בוחרים קול מספריית הקולות</li>
+          <li>מעתיקים את ה-Voice ID</li>
+        </ol>
+      </div>
+
+      <div class="tip">
+        <span class="tip-icon">💡</span>
+        <div>
+          <strong>לא יודעים איזה קול לבחור?</strong> בספריית הקולות יש עשרות אפשרויות.
+          אפשר לשמוע דוגמה לכל קול לפני שבוחרים. חפשו קול שמתאים לאופי של הסרטון שלכם.
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <h2>קלוד כותב את הטקסט ומייצר את האודיו</h2>
+
+      <p>
+        ברגע שיש לכם API Key ו-Voice ID, קלוד יוכל לעשות הכל:
+      </p>
+
+      <ul>
+        <li>לכתוב טקסט קריינות מותאם לכל סצנה</li>
+        <li>לשלוח את הטקסטים ל-ElevenLabs ולקבל קבצי MP3</li>
+        <li>לשלב את האודיו בסרטון בתזמון מדויק</li>
+        <li>לוודא שכל סצנה מתארכת/מתקצרת לפי אורך הקריינות</li>
+      </ul>
+
+      <div class="panel-sunken">
+        "יש לי API Key של ElevenLabs ו-Voice ID - XYZ123. תכתוב טקסט קריינות לכל סצנה בסגנון
+        נלהב ומכירתי, ותייצר את קבצי האודיו"
+      </div>
+
+      <div class="tip">
+        <span class="tip-icon">💡</span>
+        <div>
+          <strong>טיפ לאיכות טובה יותר:</strong> ספרו לקלוד את האווירה שאתם רוצים.
+          "קריין נלהב של שנות ה-90", "קול שקט ומקצועי", "מצחיק ולא פורמלי" - קלוד יתאים את הטקסט לפי זה.
+        </div>
+      </div>
+
+      <div class="reminder">
+        <span class="tip-icon">💬</span>
+        <div>
+          <strong>הקריינות ארוכה מדי לסצנה?</strong> אל דאגה. קלוד יכול להגדיר את הסרטון כך שכל סצנה
+          תתארך אוטומטית לפי אורך הקריינות שלה. פשוט תגידו לו שזה מה שאתם רוצים.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<!-- ════════════════════════════════════════════
+     PAGE 5 - POLISH
+════════════════════════════════════════════ -->
+<div class="page" id="page-5">
+
+  <div class="window">
+    <div class="title-bar">
+      <span>✨</span> שלב 5 - מוסיקה ותנועה
+    </div>
+    <div class="window-body">
+      <div class="step-header">
+        <div class="step-number">6</div>
+        מוסיקת רקע - חינמית ומושלמת
+      </div>
+
+      <p>
+        Kevin MacLeod הוא מלחין שמעלה מאות יצירות חינמיות לאינטרנט תחת רישיון CC-BY.
+        כל מה שצריך זה לציין את שמו בסרטון.
+        לסרטון שלנו בחרנו את <strong>"Electrodoodle"</strong> - אלקטרוני, עליז, מושלם לפרסומת שנות ה-90.
+      </p>
+
+      <div class="tip">
+        <span class="tip-icon">💡</span>
+        <div>
+          <strong>איך מוצאים מוסיקה מתאימה?</strong> כתבו לקלוד "אני צריך מוסיקת רקע חינמית ל... (תארו את הסרטון)".
+          הוא יציע שמות ספציפיים מ-incompetech.com ויסביר איך להוריד.
+        </div>
+      </div>
+
+      <p>
+        המוסיקה תתנגן בווליום נמוך - מספיק כדי להרגיש את האווירה, בלי לכסות את הקריינות.
+        קלוד מוסיף Fade In בהתחלה ו-Fade Out בסוף אוטומטית.
+      </p>
+
+      <div class="divider"></div>
+
+      <div class="step-header">
+        <div class="step-number">7</div>
+        הוספת תנועה לסצנות
+      </div>
+
+      <p>
+        סצנות סטטיות מרגישות "מת". עם כמה שורות קוד קלוד מוסיף תנועה עדינה שהופכת הכל לחי.
+      </p>
+
+      <div class="panel">
+        <h3>אפקטים שאפשר לבקש:</h3>
+        <ul>
+          <li><strong>Ken Burns</strong> - זום איטי ועדין על תמונה, כמו בסרטים תיעודיים</li>
+          <li><strong>Float</strong> - אלמנטים שמרחפים קלות בגל סינוס</li>
+          <li><strong>Slide In</strong> - טקסטים שנכנסים מהצד אחד אחד</li>
+          <li><strong>Fade</strong> - הופעה הדרגתית של אלמנטים</li>
+          <li><strong>Pulse</strong> - פעימה עדינה על כפתורים או כותרות</li>
+          <li><strong>Scanlines</strong> - אפקט CRT/מסך ישן לאווירה רטרו</li>
+        </ul>
+      </div>
+
+      <p>
+        פשוט תגידו לקלוד: "תוסיף תנועה עדינה לכל הסצנות" - והוא יחליט מה מתאים.
+        או שתהיו ספציפיים: "תוסיף Ken Burns על התמונה ו-float על החלון".
+      </p>
+
+      <div class="tip">
+        <span class="tip-icon">💡</span>
+        <div>
+          <strong>כלל הזהב של Motion:</strong> פחות זה יותר. תנועה של 3-4 פיקסלים מרגישה מקצועית.
+          תנועה גדולה מדי מרגישה זולה ומסיחה דעת.
+        </div>
+      </div>
+
+      <div class="reminder">
+        <span class="tip-icon">💬</span>
+        <div>
+          <strong>לא אוהבים את האפקטים?</strong> תגידו לקלוד "האנימציות חזקות מדי, תעשה אותן יותר עדינות"
+          או "תסיר את אפקט ה-scanlines". הוא יסתגל מיד.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<!-- ════════════════════════════════════════════
+     PAGE 6 - EXPORT + TIPS + ABOUT
+════════════════════════════════════════════ -->
+<div class="page" id="page-6">
+
+  <div class="window">
+    <div class="title-bar">
+      <span>💾</span> שלב 6 - ייצוא ושמירה
+    </div>
+    <div class="window-body">
+      <div class="step-header">
+        <div class="step-number">8</div>
+        מרנדרים ויוצאים עם MP4
+      </div>
+
+      <p>
+        כשמרוצים מהתצוגה בסטודיו, מריצים פקודה אחת - וקלוד ידאג לשאר:
+      </p>
+      <div class="code-block">npm run build</div>
+      <p>הסרטון ישמר ב-<code>out/video.mp4</code>. זהו.</p>
+
+      <div class="tip">
+        <span class="tip-icon">⏱️</span>
+        <div>
+          הרינדור לוקח כמה דקות. Remotion מרנדר כל פריים בנפרד - לכן הסרטון הסופי מושלם, ללא דחיסה.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="window">
+    <div class="title-bar">
+      <span>💡</span> טיפים לסרטון מוצלח
+    </div>
+    <div class="window-body">
+      <div class="tips-grid">
+
+        <div class="tip-card">
+          <h3>🎯 תתחילו פשוט</h3>
+          <p>סרטון של 3 סצנות ו-15 שניות עדיף על תוכנית גרנדיוזית שלא מתחילים אותה. אפשר תמיד להוסיף אחר כך.</p>
+        </div>
+
+        <div class="tip-card">
+          <h3>🌍 שפות אחרות</h3>
+          <p>ElevenLabs תומך בעברית, אנגלית, ספרדית, צרפתית ועוד. אפשר לייצר את אותו הסרטון בכמה שפות בלחיצה.</p>
+        </div>
+
+        <div class="tip-card">
+          <h3>📸 Screenshots אמיתיים</h3>
+          <p>הסרטון נראה הרבה יותר אמין עם Screenshots של המוצר האמיתי. תגידו לקלוד לשלב אותם.</p>
+        </div>
+
+        <div class="tip-card">
+          <h3>♾️ גרסאות אינסופיות</h3>
+          <p>בניגוד לסרטון רגיל, קוד אפשר לשנות. רוצים גרסה אחרת? גרסה בשפה אחרת? קלוד יסתגל.</p>
+        </div>
+
+        <div class="tip-card">
+          <h3>📐 פורמטים שונים</h3>
+          <p>אותו סרטון אפשר לרנדר ב-16:9 ליוטיוב, 9:16 לאינסטגרם, ו-1:1 לטוויטר. רק שנים את ה-width/height.</p>
+        </div>
+
+        <div class="tip-card">
+          <h3>🔁 תוכן חוזר</h3>
+          <p>אם יש אלמנטים שחוזרים (logo, צבעי מותג, פונט) - תגידו לקלוד לשמור אותם כ"theme" ולהשתמש בהם בכל הסצנות.</p>
+        </div>
+
+        <div class="tip-card">
+          <h3>🎬 בדיקת פריים</h3>
+          <p>לפני רינדור מלא, אפשר לבקש מקלוד לרנדר פריים בודד לבדיקה. חוסך הרבה זמן.</p>
+        </div>
+
+        <div class="tip-card">
+          <h3>🤝 שיחה היא הכלי הטוב ביותר</h3>
+          <p>אם משהו לא נראה כמו שדמיינתם - תצלמו Screenshot ותשלחו לקלוד עם הסבר. הוא יבין ויתקן.</p>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- About -->
+  <div class="window">
+    <div class="title-bar">
+      <span>⊞</span> אודות המדריך
+    </div>
+    <div class="window-body" style="text-align:center; padding: 24px 20px;">
+      <div style="font-size: 40px; margin-bottom: 12px;">🪟</div>
+      <div style="font-family: 'Times New Roman', serif; font-style: italic; font-size: 20px; color: #000080; margin-bottom: 6px;">
+        נוצר על ידי טל זגורי
+      </div>
+      <div style="color: #808080; font-size: 12px; margin-bottom: 6px;">
+        עם Claude Code, Remotion, ElevenLabs, וקפה ☕
+      </div>
+      <div style="color: #555; font-size: 12px; margin-bottom: 20px;">
+        המדריך נוצר לאחר בניית הסרטון מאפס - כל השלבים, השגיאות והפתרונות מהחיים עצמם.
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="social-links">
+        <a class="social-link" href="https://www.instagram.com/talzaguriai/" target="_blank">
+          <span>📸</span> Instagram
+        </a>
+        <a class="social-link" href="https://www.linkedin.com/in/tal-zaguri/" target="_blank">
+          <span>💼</span> LinkedIn
+        </a>
+      </div>
+
+      <div style="margin-top: 20px; font-size: 11px; color: #808080;">
+        יש שאלות? רעיונות? רוצים לשתף סרטון שבניתם? מוזמנים לפנות.
+      </div>
+    </div>
+  </div>
+
+</div>
+
+</div><!-- /container -->
+
+<!-- ════════ TASKBAR ════════ -->
+<div class="taskbar">
+  <div class="start-btn">⊞ Start</div>
+
+  <button class="nav-btn" id="btn-prev" onclick="changePage(-1)" disabled>◄ אחורה</button>
+  <div class="page-indicator" id="page-indicator">עמוד 1 מתוך 7</div>
+  <button class="nav-btn" id="btn-next" onclick="changePage(1)">קדימה ►</button>
+
+  <div class="tray">
+    <span>🔊</span>
+    <span id="clock">12:00 PM</span>
+  </div>
+</div>
+
+<script>
+  const PAGES = ['page-0','page-1','page-2','page-3','page-4','page-5','page-6'];
+  const TITLES = ['כיסוי','שלב 1','שלב 2','שלב 3','שלב 4','שלב 5','שלב 6'];
+  let current = 0;
+
+  function goToPage(n) {
+    document.getElementById(PAGES[current]).classList.remove('active');
+    current = n;
+    document.getElementById(PAGES[current]).classList.add('active');
+    window.scrollTo(0, 0);
+    document.getElementById('page-indicator').textContent =
+      'עמוד ' + (current + 1) + ' מתוך ' + PAGES.length;
+    document.getElementById('btn-prev').disabled = current === 0;
+    document.getElementById('btn-next').disabled = current === PAGES.length - 1;
+  }
+
+  function changePage(dir) {
+    const next = current + dir;
+    if (next >= 0 && next < PAGES.length) goToPage(next);
+  }
+
+  function updateClock() {
+    const now = new Date();
+    let h = now.getHours(), m = now.getMinutes();
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    document.getElementById('clock').textContent =
+      h + ':' + String(m).padStart(2,'0') + ' ' + ampm;
+  }
+  updateClock();
+  setInterval(updateClock, 30000);
+</script>
+
+</body>
+</html>
